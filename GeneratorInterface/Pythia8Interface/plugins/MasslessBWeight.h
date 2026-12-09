@@ -30,6 +30,22 @@
 // scale). With overSampleFSR = 100, the worst-case weight is W ~ 55,
 // safely below 100.
 //
+// Mode 7b (ParameterSet entry "fullSplitting", default false): instead of
+// the soft dead-cone factor W above, use the ratio of the full
+// quasi-collinear massive q -> q g splitting functions (Catani, Dittmaier,
+// Trocsanyi) for the target mass and the actual b mass, at the same
+// (pT, z) of the emission:
+//
+//     dP ~ dpT2 dz / D * [ (1+z^2)/(1-z) - 2 z (1-z) m^2 / D ],
+//     D  = pT2 + (1-z)^2 m^2 = z (1-z) ((p_b + p_g)^2 - m^2),
+//
+// with z = E_b / (E_b + E_g). Its soft limit (z -> 1) is W. The soft W
+// over-weights harder gluons inside the dead cone by ~(mB/mTgt)^2, which
+// makes mode 7 overshoot the light-b shower (BDeadConeOffHook) at the
+// smallest angles; mode 7b removes that overshoot but undershoots by
+// 10-15 % in the dead-cone band (b_deadcone_note.tex, section "Why mode 7
+// overshoots at small angles"). The full ratio is never larger than W.
+//
 // The hook warns if the weight exceeds the oversampling factor, since in
 // that case the trial over-sampling is insufficient and the shower
 // efficiency drops (consider increasing overSampleFSR or raising mTgt).
@@ -56,6 +72,7 @@ public:
 private:
   double mB;    // nominal b mass (e.g. 4.8 GeV)
   double mTgt; // target b mass (e.g. 2.7 GeV, half nominal)
+  bool fullSplitting;  // mode 7b: full massive splitting-function ratio
 };
 
 REGISTER_USERHOOK(MasslessBWeightHook);

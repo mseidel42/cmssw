@@ -52,10 +52,37 @@
 #                            reweighting the trial emission probability so that
 #                            emissions inside the dead cone are enhanced. The b
 #                            is kept massive in the shower. The Pythia settings
-#                                Enhancements:doEnhanceTrial = on
-#                                Enhancements:overSampleFSR  = 10
+#                                UncertaintyBands:doVariations  = on
+#                                UncertaintyBands:List = { dummy fsr:muRfac=1.0 }
+#                                UncertaintyBands:overSampleFSR = 10
+#                            (the dummy variation switches on the delayed
+#                            acceptance in the shower; overSampleFSR should
+#                            be at least (bMass/bTarget)^4, at most 100).
 #                            must also be set so the over-sampling actually
 #                            generates the enhanced emissions.
+#                            With fullSplitting = True (mode 7b) the factor is
+#                            the ratio of the full massive q -> q g splitting
+#                            functions instead of its soft (dead-cone) limit;
+#                            this removes the overshoot of mode 7 at the
+#                            smallest angles (see b_deadcone_note.tex).
+#
+#   * BDeadConeOffHook       : (main115 mode 9, recommended) switches off -- or
+#                            changes to any mass 0-10 GeV -- the dead cone of
+#                            the b quarks from top decays only. They shower
+#                            with mass bShowerMass inside the phase space of a
+#                            physical b, and get their physical mass back
+#                            after all showers, before hadronization, at fixed
+#                            b direction (the W decay system absorbs the
+#                            recoil, the gluons of the b jet are untouched).
+#                            Uses only standard UserHooks; replaces 5:m0 = 0,
+#                            MasslessLHEInputHook and MassRestorationHook (do
+#                            not combine). Works for LHE top decays (Powheg
+#                            hvq) and Pythia-internal ones. Requires
+#                            PartonLevel:earlyResDec = off. Parameters:
+#                                bShowerMass        (default 0.)
+#                                physicalPhaseSpace (default True)
+#                                bMass              (default: mass of the
+#                                                    top-decay b in the LHE)
 #
 # The b mass used by MassRestorationHook and MasslessBWeightHook is
 # configurable via the "bMass" entry of the UserCustomization PSet and defaults
@@ -83,18 +110,36 @@
 #   * Option 7 -- soften (do not remove) the dead cone by trial-probability
 #                reweighting, keeping the b massive:
 #
-#       Pythia settings: Enhancements:doEnhanceTrial = on
-#                        Enhancements:overSampleFSR  = 10
+#       Pythia settings: UncertaintyBands:doVariations  = on
+#                        UncertaintyBands:List = { dummy fsr:muRfac=1.0 }
+#                        UncertaintyBands:overSampleFSR = 10
 #       UserCustomization:
 #           pluginName = "MasslessBWeightHook"
 #               bMass = 4.8
+#
+#   * Option 7b -- as Option 7, with the full massive splitting-function
+#                ratio:
+#
+#       Pythia settings: as Option 7
+#       UserCustomization:
+#           pluginName = "MasslessBWeightHook"
+#               bMass = 4.8
+#               fullSplitting = True
+#
+#   * Option 9 -- dead cone of mass bShowerMass (0 = off) for the top-decay b
+#                quarks, mass restored before hadronization (recommended):
+#
+#       Pythia settings: none (PartonLevel:earlyResDec = off, the default)
+#       UserCustomization:
+#           pluginName = "BDeadConeOffHook"
+#               bShowerMass = 0.0
 #
 # -----------------------------------------------------------------------------
 # Note for showering MASSLESS-LHE b quarks (e.g. a 5FS Powheg LHE generated
 # with bmass = 0, or a Pythia-internal hard process):
 # In that case the LHE b quarks are already massless, so MasslessLHEInputHook
 # is a no-op and can be omitted. Just use "5:m0 = 0.0" for Options 5 and 6,
-# or the Enhancements:* settings for Option 7.
+# or the UncertaintyBands:* settings for Options 7 and 7b.
 
 import FWCore.ParameterSet.Config as cms
 
@@ -118,13 +163,15 @@ pythia8DeadConeMassRestorationSettings = cms.vstring(
 # MassRestorationHook to explicitly restore the b mass before hadronization.
 # (Same settings block is reused.)
 
-# Method 3 (Option 7): soften the dead cone by reweighting the trial emission
-# probability. The b is kept massive in the shower. The enhancement
-# machinery must be switched on so the over-sampling actually produces the
-# enhanced emissions.
+# Method 3 (Options 7 and 7b): soften the dead cone by reweighting the trial
+# emission probability. The b is kept massive in the shower. A dummy FSR
+# variation switches on the delayed acceptance in the shower, and the trial
+# over-sampling must exceed the largest hook factor, (bMass/bTarget)^4
+# (10 is enough down to bTarget = 2.7 GeV; Pythia allows at most 100).
 pythia8DeadConeMasslessBWeightSettings = cms.vstring(
-    'Enhancements:doEnhanceTrial = on',
-    'Enhancements:overSampleFSR  = 10',
+    'UncertaintyBands:doVariations = on',
+    'UncertaintyBands:List = { dummy fsr:muRfac=1.0 }',
+    'UncertaintyBands:overSampleFSR = 10',
 )
 
 # ---------------------------------------------------------------------------
@@ -180,12 +227,23 @@ exampleDeadConeGenerator = cms.EDFilter("Pythia8HadronizerFilter",
     #     )
     # ),
 
+    # Option 9: dead cone of mass bShowerMass (0 = off) for the top-decay b
+    # quarks, b mass restored before hadronization. No Pythia settings and
+    # no other dead-cone hook needed.
+    # UserCustomization = cms.VPSet(
+    #     cms.PSet(
+    #         pluginName = cms.string("BDeadConeOffHook"),
+    #         bShowerMass = cms.double(0.0)
+    #     )
+    # ),
+
     # Option 7: soften the dead cone by trial-probability reweighting. The b
     # is kept massive; MasslessLHEInputHook is NOT used here.
     # UserCustomization = cms.VPSet(
     #     cms.PSet(
     #         pluginName = cms.string("MasslessBWeightHook"),
-    #         bMass = cms.double(4.8)
+    #         bMass = cms.double(4.8),
+    #         # fullSplitting = cms.bool(True),  # Option 7b
     #     )
     # ),
 )
