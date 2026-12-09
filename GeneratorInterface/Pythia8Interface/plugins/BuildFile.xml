@@ -46,4 +46,13 @@
 <library file="JetMatchingEWK*.cc" name="GeneratorInterfacePythia8JetMatchingFxFxHook">
 </library>
 
+<library file="MasslessLHEInput.cc,BDeadConeOff.cc" name="GeneratorInterfacePythia8DeadConeHooks">
+  <use name="FWCore/MessageLogger"/>
+  <use name="FWCore/ParameterSet"/>
+  <use name="FWCore/Utilities"/>
+  <use name="FWCore/PluginManager"/>
+  <use name="pythia8"/>
+  <flags EDM_PLUGIN="1"/>
+</library>
+
 
